@@ -1,0 +1,108 @@
+name: Update Visual Studio runtime files
+
+# Once a week (and on demand), compares the Visual C++ runtime DLLs and
+# msdia140.dll in this repo with the ones in the Visual Studio install on
+# GitHub's Windows runner. Any file that is newer there is copied over, and a
+# pull request is opened for review. Only files already in the repo are
+# updated, wherever they are; files Visual Studio doesn't ship (older
+# runtimes such as msvcp110/120, EOS, TBB, Agility SDK...) are never touched.
+
+on:
+  schedule:
+    - cron: "17 9 * * 1"   # Mondays 09:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Compare and copy newer files
+        id: update
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          if (-not $vs) { throw "Visual Studio not found on the runner" }
+          $vsVersion = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property catalog_productDisplayVersion
+
+          # Newest MSVC redist folder, e.g. VC\Redist\MSVC\14.51.36231\x64\Microsoft.VC145.CRT
+          $redist = Get-ChildItem "$vs\VC\Redist\MSVC" -Directory |
+                    Where-Object { $_.Name -match '^\d+\.\d+\.\d+$' } |
+                    Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+          $crt = Get-ChildItem "$($redist.FullName)\x64" -Directory -Filter 'Microsoft.VC*.CRT' | Select-Object -First 1
+          if (-not $crt) { throw "No x64 CRT folder under $($redist.FullName)" }
+
+          $sources = @{}
+          Get-ChildItem $crt.FullName -Filter *.dll | ForEach-Object { $sources[$_.Name.ToLower()] = $_.FullName }
+          $dia = "$vs\DIA SDK\bin\amd64\msdia140.dll"
+          if (Test-Path $dia) { $sources['msdia140.dll'] = $dia }
+
+          function FileVer($path) { [version](Get-Item $path).VersionInfo.FileVersionRaw }
+          function Short($v) { "{0}.{1}.{2}" -f $v.Major, $v.Minor, $v.Build }
+
+          $changes = @()
+          $runtimeOld = $null; $runtimeNew = $null
+          foreach ($file in (git ls-files -- '*.dll' '*.DLL')) {
+            $name = (Split-Path $file -Leaf).ToLower()
+            if (-not $sources.ContainsKey($name)) { continue }
+            $old = FileVer $file
+            $new = FileVer $sources[$name]
+            if ($new -gt $old) {
+              Copy-Item $sources[$name] $file -Force
+              $changes += "| ``$file`` | $old | $new |"
+              if ($name -eq 'vcruntime140.dll') { $runtimeOld = Short $old; $runtimeNew = Short $new }
+            }
+          }
+
+          if ($changes.Count -eq 0) {
+            Write-Host "Everything is current (Visual Studio $vsVersion, MSVC redist $($redist.Name))."
+            "changed=false" >> $env:GITHUB_OUTPUT
+            exit 0
+          }
+
+          # Keep the README's "VS Runtime" rows in step with the new runtime version.
+          if ($runtimeOld -and (Test-Path README.md)) {
+            $lines = Get-Content README.md
+            $lines = $lines | ForEach-Object { if ($_ -match 'VS Runtime') { $_.Replace($runtimeOld, $runtimeNew) } else { $_ } }
+            Set-Content README.md $lines -Encoding utf8NoBOM
+          }
+
+          $body = @(
+            "Visual Studio $vsVersion on the GitHub runner (MSVC redist $($redist.Name)) has newer files:",
+            "",
+            "| File | Repo | Visual Studio |",
+            "|---|---|---|"
+          ) + $changes
+          if ($runtimeOld) { $body += @("", "README ""VS Runtime"" rows updated from $runtimeOld to $runtimeNew. Check any other version mentions by hand.") }
+          $body | Set-Content pr-body.md -Encoding utf8NoBOM
+
+          "changed=true" >> $env:GITHUB_OUTPUT
+          "branch=vs-runtime/$($redist.Name)" >> $env:GITHUB_OUTPUT
+          "title=Visual Studio runtime files from MSVC $($redist.Name)" >> $env:GITHUB_OUTPUT
+
+      - name: Open a pull request
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.update.outputs.branch }}
+          TITLE: ${{ steps.update.outputs.title }}
+        run: |
+          if (git ls-remote --heads origin $env:BRANCH) {
+            Write-Host "A pull request branch for this version already exists ($env:BRANCH); nothing to do."
+            exit 0
+          }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c $env:BRANCH
+          git add -A -- . ':!pr-body.md'
+          git commit -m $env:TITLE
+          git push origin $env:BRANCH
+          gh pr create --title $env:TITLE --body-file pr-body.md --base $env:GITHUB_REF_NAME --head $env:BRANCH
