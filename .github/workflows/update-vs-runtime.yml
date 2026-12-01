@@ -96,7 +96,10 @@ jobs:
           TITLE: ${{ steps.update.outputs.title }}
         run: |
           if (git ls-remote --heads origin $env:BRANCH) {
-            Write-Host "A pull request branch for this version already exists ($env:BRANCH); nothing to do."
+            # Branch pushed by an earlier run; make sure it has a pull request.
+            $open = gh pr list --head $env:BRANCH --state all --json number --jq 'length'
+            if ([int]$open -gt 0) { Write-Host "A pull request for $env:BRANCH already exists; nothing to do."; exit 0 }
+            gh pr create --title $env:TITLE --body-file pr-body.md --base $env:GITHUB_REF_NAME --head $env:BRANCH
             exit 0
           }
           git config user.name "github-actions[bot]"
