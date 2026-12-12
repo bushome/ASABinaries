@@ -23,7 +23,9 @@ internal static class Program
             string a = argv[i];
             switch (a.ToLowerInvariant())
             {
-                case "-h": case "--help": case "/?":
+                case "-h":
+                case "--help":
+                case "/?":
                     PrintHelp(); return 0;
                 case "--check":
                     check = true; break;
@@ -200,7 +202,7 @@ Usage:
 
 Options:
   --check          Only report; change nothing.
-  --version N      Use N instead of reading D3D12Core.dll (e.g. 620).
+  --version N      Use N instead of reading D3D12Core.dll (e.g. 621).
   --no-backup      Don't write <exe>.bak before patching.
   --allow-preview  Allow 1.7xx preview SDKs (need Windows Developer Mode).
 
