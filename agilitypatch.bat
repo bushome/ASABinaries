@@ -7,6 +7,6 @@ set "GAME=D:\SteamLibrary\steamapps\common\ARK Survival Ascended\ShooterGame\Bin
 set "EDITOR=E:\ARKDevkit\Engine\Binaries\Win64"
 
 "%~dp0AgilityPatch.exe" "%GAME%"
-rem "%~dp0AgilityPatch.exe" "%EDITOR%"
+"%~dp0AgilityPatch.exe" "%EDITOR%"
 
 pause
