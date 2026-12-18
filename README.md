@@ -10,7 +10,7 @@ So at a glance what this Repo covers in terms of updates to the shipped binaries
 |---------------|---------------|----------------|:-----:|:---------:|:------:|
 | VS Runtime    | 14.50.35719   | 14.52.37029.0  | ✓     | n/a (1)   | ✓      |
 | TBB malloc    | 2022.3.0.0    | 2023.2.0.0     | ✓     | ✓         | ✓      |
-| EOS SDK       | 1.16.2.0      | 1.19.2.1       | ✓     | ✓         | ✓      |
+| EOS SDK       | 1.16.2.0      | 1.20.1.2       | ✓     | ✓         | ✓      |
 | XAudio2 (EOS) | 1.0.0.1       | 1.0.2504.10003 | ✓     | ✓         | n/a (2)|
 | DX12 Agility  | 618           | 621            | ✓     | ✗ (3)     | n/a (4)|
 
