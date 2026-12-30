@@ -221,13 +221,13 @@ and keep backups of what you replace.
 
 | Component | DevKit shipped | Repo | Location |
 |-----------|----------------|------|----------|
-| DX12 Agility | 618 | 1.620.1 | `Engine\Binaries\Win64\D3D12\x64` |
-| VS Runtime | older | 14.51.36247 | `Engine\Binaries\Win64` |
+| DX12 Agility | 618 | 1.621.0 | `Engine\Binaries\Win64\D3D12\x64` |
+| VS Runtime | older | 14.52.37029 | `Engine\Binaries\Win64` |
 | TBB (oneAPI) | older | 2023.3 | `Engine\Binaries\Win64` |
 | Embree | 4.3.3 | 4.4.1 | `Engine\Binaries\Win64` |
 | Python | 3.11.8 | 3.11.9 | `Engine\Binaries\ThirdParty\Python3\Win64` + `python311.dll` in `Win64` |
 | Ogg / Vorbis | 1.2.2 / 1.3.2 | 1.3.6 / 1.3.7 | `Engine\Binaries\ThirdParty\Ogg` and `Vorbis\Win64\VS2015` |
-| EOS SDK + XAudio2 | 1.16.2 / 1.0.0.1 | 1.19.2.1 / 1.0.2504.10003 | `Engine\Plugins\EOS\EOS\OnlineSubsystemRedpointEOS\Source\ThirdParty\Bin` |
+| EOS SDK + XAudio2 | 1.16.2 / 1.0.0.1 | 1.20.1.2 / 1.0.2504.10003 | `Engine\Plugins\EOS\EOS\OnlineSubsystemRedpointEOS\Source\ThirdParty\Bin` |
 
 Notes:
 
